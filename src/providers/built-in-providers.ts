@@ -42,13 +42,22 @@ export const anthropicProvider: IProviderInfo = {
     if (!options.apiKey) {
       throw new Error('API key required for Anthropic');
     }
+    let baseURL = options.baseURL;
+    if (
+      baseURL &&
+      baseURL.startsWith('/') &&
+      typeof window !== 'undefined' &&
+      window.location?.origin
+    ) {
+      baseURL = window.location.origin + baseURL;
+    }
     const anthropic = createAnthropic({
       apiKey: options.apiKey,
       headers: {
         'anthropic-dangerous-direct-browser-access': 'true',
         ...options.headers
       },
-      ...(options.baseURL && { baseURL: options.baseURL })
+      ...(baseURL && { baseURL })
     });
     const modelName = options.model ?? '';
     return anthropic(modelName);

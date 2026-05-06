@@ -4,5 +4,20 @@
   },
   "@jupyterlab/notebook-extension:tracker": {
     "windowingMode": "contentVisibility"
+  },
+  "@jupyterlite/ai:settings-model": {
+    "useSecretsManager": false,
+    "providers": [
+      {
+        "id": "anthropic-netlify-proxy",
+        "name": "Claude (Netlify proxy)",
+        "provider": "anthropic",
+        "model": "claude-sonnet-4-6",
+        "apiKey": "netlify-proxied",
+        "baseURL": "/api/anthropic/v1"
+      }
+    ],
+    "defaultProvider": "anthropic-netlify-proxy",
+    "useSameProviderForChatAndCompleter": true
   }
 }

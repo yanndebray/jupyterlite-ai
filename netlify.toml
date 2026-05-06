@@ -1,0 +1,15 @@
+[build]
+  base = "."
+  command = "bash scripts/netlify-build.sh"
+  publish = "demo/dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  PYTHON_VERSION = "3.11"
+  # Don't fail the build if pip warns about new versions, etc.
+  PIP_DISABLE_PIP_VERSION_CHECK = "1"
+
+[functions]
+  # Edge functions live in netlify/edge-functions; routing is set in the
+  # function's exported `config.path`.
+  directory = "netlify/functions"
