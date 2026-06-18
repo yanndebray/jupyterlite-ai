@@ -1,0 +1,99 @@
+# Virtual UX Testing — Personas
+# Target: JupyterLite AI chat panel (Skolar tutor) — http://localhost:8000
+# Model under test: claude-sonnet-4-6 (via local Bifrost CORS proxy)
+# Testbed notebook: 01_tabular_data_exploration
+
+personas:
+  - persona:
+      name: "Maya"
+      role: "Second-year undergraduate, first ML course"
+      expertise_level: novice
+      tech_literacy: low
+      patience_threshold: medium
+      accessibility_needs: none
+      exploration_style: exploratory
+      organization_type: research
+      domain_knowledge: "Knows basic Python from one intro course; has never used an AI coding assistant or seen a 'tool call'."
+      background: |
+        Maya is taking her first applied ML course. She lives in Google Docs and
+        Chrome tabs, has used ChatGPT casually, but has never run a Jupyter notebook
+        before this week. She reads UI labels literally and trusts placeholder text.
+      goals: |
+        Understand what the notebook's first code cell actually does, in plain words,
+        so she can follow the lesson on tabular data exploration.
+      frustrations: |
+        Jargon with no explanation; UI elements that appear then change; being asked
+        to make a decision ("Approve?") when she doesn't know what she's approving.
+      behavioral_constraints:
+        - "Reads placeholder text literally and types conversationally."
+        - "Does not know what a 'kernel' or 'tool call' is."
+        - "Hesitates on confirm/approve dialogs she doesn't understand."
+      mental_model: "ChatGPT — a single text box; you type, it answers in prose."
+      assigned_flows: ["understand-cell"]
+      jtbd_statements:
+        - "As a beginner, I want to ask the assistant what the first cell does so I can follow along."
+
+  - persona:
+      name: "Dr. Raj"
+      role: "Senior data scientist evaluating the tool for his team"
+      expertise_level: expert
+      tech_literacy: high
+      patience_threshold: low
+      accessibility_needs: none
+      exploration_style: rage-clicker
+      organization_type: enterprise
+      domain_knowledge: "10+ years ML; daily JupyterLab + Copilot user. Skims, expects speed, abandons slow tools."
+      background: |
+        Raj is deciding whether to roll this assistant out to his team. He has used
+        Copilot Chat and Cursor. He expects an agent to 'just do it' and summarize.
+        He has zero tolerance for latency or repetitive confirmation prompts.
+      goals: |
+        Get the assistant to run the notebook and tell him the result, fast, with
+        minimal clicks. He is really evaluating friction and speed, not the answer.
+      frustrations: |
+        Latency with no progress feedback; per-action approval prompts; the agent
+        narrating instead of acting; not knowing if it's working or stuck."
+      behavioral_constraints:
+        - "Sends a terse, imperative prompt."
+        - "Re-clicks / gets impatient if nothing visibly happens within a few seconds."
+        - "Reads tool-call headers to judge whether the agent is doing the right thing."
+        - "Abandons if blocked by repeated confirmation friction."
+      mental_model: "Copilot/Cursor agent mode — autonomous, fast, low-ceremony."
+      assigned_flows: ["run-and-summarize"]
+      jtbd_statements:
+        - "As an expert, I want the assistant to run the notebook and summarize results with minimal ceremony."
+
+  - persona:
+      name: "Lena"
+      role: "Research engineer, keyboard-only user (RSI / motor)"
+      expertise_level: intermediate
+      tech_literacy: high
+      patience_threshold: high
+      accessibility_needs: keyboard-only
+      exploration_style: systematic
+      organization_type: research
+      domain_knowledge: "Comfortable with Python and notebooks; navigates everything via keyboard due to RSI; never uses a mouse."
+      background: |
+        Lena has RSI and works entirely from the keyboard with occasional screen-reader
+        use. She relies on logical tab order, visible focus rings, and keyboard-operable
+        controls. She is patient but unforgiving of inaccessible UI.
+      goals: |
+        Open the assistant, ask it to run the first cell, and approve its action —
+        entirely from the keyboard, without ever touching a mouse.
+      frustrations: |
+        Controls not reachable by Tab; invisible focus; approve/reject buttons that
+        require a click; focus traps; mouse-only affordances.
+      behavioral_constraints:
+        - "Uses only Tab / Shift+Tab / Enter / Space / Arrows / Escape — never the mouse."
+        - "Needs a visible focus indicator to know where she is."
+        - "Will FAIL the task if a required control cannot be reached or operated by keyboard."
+      mental_model: "Well-built web apps where every control is in the tab order with visible focus."
+      assigned_flows: ["keyboard-approve"]
+      jtbd_statements:
+        - "As a keyboard-only user, I want to send a message and approve a tool call without a mouse."
+
+# Diversity check:
+#   novice (Maya) + expert (Raj) ............... ✓
+#   low-patience / rage-clicker (Raj) .......... ✓
+#   accessibility need (Lena, keyboard-only) ... ✓
+#   persona likely to FAIL (Lena) .............. ✓

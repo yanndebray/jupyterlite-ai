@@ -91,6 +91,48 @@ function searchCommands(
 }
 
 /**
+ * Suggest the closest existing commands for a (likely mistyped) command id.
+ *
+ * Unlike {@link searchCommands}, this does not require every token to match.
+ * It scores each command by how many tokens of the bad id it shares, with a
+ * bonus for sharing the same namespace, so the model can self-correct from a
+ * single failed call instead of issuing another discovery round-trip.
+ */
+function suggestCommands(
+  commands: CommandRegistry,
+  badId: string,
+  limit = 5
+): Array<{ id: string; label?: string }> {
+  const tokens = badId
+    .toLowerCase()
+    .split(/[:\-_\s]+/)
+    .filter(Boolean);
+  const namespace = badId.includes(':') ? badId.split(':')[0] : '';
+
+  return commands
+    .listCommands()
+    .map(id => {
+      const label = commands.label(id) || '';
+      const caption = commands.caption(id) || '';
+      const haystack = `${id} ${label} ${caption}`.toLowerCase();
+      let score = 0;
+      for (const token of tokens) {
+        if (haystack.includes(token)) {
+          score += token.length;
+        }
+      }
+      if (namespace && id.startsWith(`${namespace}:`)) {
+        score += 5;
+      }
+      return { id, label: label || undefined, score };
+    })
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ id, label }) => ({ id, label }));
+}
+
+/**
  * Create a tool to discover all available commands and their metadata
  */
 export function createDiscoverCommandsTool(commands: CommandRegistry): ITool {
@@ -110,28 +152,27 @@ export function createDiscoverCommandsTool(commands: CommandRegistry): ITool {
     execute: async (input: { query?: string | null }) => {
       const { query } = input;
 
-      // Build the full command list first.
-      const commandIds = commands.listCommands();
-      const allCommands: ICommandEntry[] = [];
+      // Build lightweight metadata first (cheap, synchronous) so we can filter
+      // before doing the expensive per-command `describedBy` lookups.
+      const baseCommands: ICommandEntry[] = commands.listCommands().map(id => ({
+        id,
+        label: commands.label(id) || undefined,
+        caption: commands.caption(id) || undefined,
+        description: commands.usage(id) || undefined
+      }));
 
-      for (const id of commandIds) {
-        const description = await commands.describedBy(id);
-        const label = commands.label(id);
-        const caption = commands.caption(id);
-        const usage = commands.usage(id);
+      const matched = query
+        ? searchCommands(baseCommands, query)
+        : baseCommands;
 
-        allCommands.push({
-          id,
-          label: label || undefined,
-          caption: caption || undefined,
-          description: usage || undefined,
-          args: description?.args || undefined
-        });
-      }
-
-      const commandList = query
-        ? searchCommands(allCommands, query)
-        : allCommands;
+      // Resolve argument schemas only for the matched commands, and in
+      // parallel, instead of serially for every command in the registry.
+      const commandList = await Promise.all(
+        matched.map(async command => ({
+          ...command,
+          args: (await commands.describedBy(command.id))?.args || undefined
+        }))
+      );
 
       return {
         success: true,
@@ -171,16 +212,42 @@ export function createExecuteCommandTool(
     execute: async (input: { commandId: string; args?: any }) => {
       const { commandId, args } = input;
 
-      // Check if command exists
+      // Check if command exists. On a miss, suggest the closest matches so the
+      // model can correct itself without a separate discover_commands call.
       if (!commands.hasCommand(commandId)) {
+        const suggestions = suggestCommands(commands, commandId);
         return {
           success: false,
-          error: `Command '${commandId}' does not exist. Use 'discover_commands' to see available commands.`
+          error: `Command '${commandId}' does not exist.`,
+          suggestions,
+          hint: suggestions.length
+            ? 'Did you mean one of the suggested commands? Retry execute_command with the correct id, or call discover_commands to search.'
+            : "Call discover_commands with a query (for file/notebook tasks use 'jupyterlab-ai-commands') to find the correct command id."
         };
       }
 
-      // Execute the command
-      const result = await commands.execute(commandId, args);
+      let result: unknown;
+      try {
+        // Execute the command
+        result = await commands.execute(commandId, args);
+      } catch (error) {
+        // Surface the command's expected argument schema so the model can fix
+        // bad/missing args in place rather than blindly retrying.
+        let expectedArgs: unknown;
+        try {
+          expectedArgs = (await commands.describedBy(commandId))?.args;
+        } catch {
+          // describedBy is best-effort; ignore lookup failures.
+        }
+        return {
+          success: false,
+          commandId,
+          error: error instanceof Error ? error.message : String(error),
+          providedArgs: args ?? null,
+          ...(expectedArgs ? { expectedArgs } : {}),
+          hint: 'The command threw while executing. Compare providedArgs against expectedArgs (when present) and retry with corrected arguments.'
+        };
+      }
 
       // Handle actual Lumino widgets specially by extracting id and title.
       // Avoid collapsing plain command results that happen to contain an `id` field.

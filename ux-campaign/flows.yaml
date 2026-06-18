@@ -1,0 +1,25 @@
+# Test flows (Phase 2)
+flows:
+  - flow:
+      id: understand-cell
+      jtbd: "As a beginner, I want to ask the assistant what the first cell does so I can follow along."
+      entry_url: "http://localhost:8000/notebooks/index.html?path=01_tabular_data_exploration.ipynb"
+      success_criteria: "Maya opens the assistant, asks her question, and gets a plain-language explanation she can act on."
+      expected_steps: 4
+      pattern: discovery
+
+  - flow:
+      id: run-and-summarize
+      jtbd: "As an expert, I want the assistant to run the notebook and summarize results with minimal ceremony."
+      entry_url: "http://localhost:8000/notebooks/index.html?path=01_tabular_data_exploration.ipynb"
+      success_criteria: "Raj issues one terse instruction and the agent runs cells + summarizes with visible progress and minimal friction."
+      expected_steps: 3
+      pattern: creation
+
+  - flow:
+      id: keyboard-approve
+      jtbd: "As a keyboard-only user, I want to send a message and approve a tool call without a mouse."
+      entry_url: "http://localhost:8000/notebooks/index.html?path=01_tabular_data_exploration.ipynb"
+      success_criteria: "Lena reaches the input, sends a message, and operates the Approve control entirely via keyboard."
+      expected_steps: 5
+      pattern: configuration

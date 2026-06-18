@@ -650,6 +650,10 @@ export class AgentManager implements IAgentManager {
           helpMessage +=
             '\n\nAttachments have been removed from history. Please send your prompt again.';
         }
+
+        // Add actionable guidance for the most common API failures so the user
+        // knows what to do instead of just seeing a raw status code.
+        helpMessage += Private.getErrorGuidance(error);
         this._agentEvent.emit({
           type: 'error',
           data: { error: new Error(helpMessage) }
@@ -1184,6 +1188,7 @@ ${richOutputWorkflowInstruction}`;
     const provider = activeProviderConfig.provider;
     const model = activeProviderConfig.model;
     const baseURL = activeProviderConfig.baseURL;
+    const headers = activeProviderConfig.headers;
 
     let apiKey: string;
     if (this._secretsManager && this._settingsModel.config.useSecretsManager) {
@@ -1213,7 +1218,8 @@ ${richOutputWorkflowInstruction}`;
         provider,
         model,
         apiKey,
-        baseURL
+        baseURL,
+        ...(headers && { headers })
       },
       this._providerRegistry
     );
@@ -1318,6 +1324,33 @@ WEB RETRIEVAL POLICY:
 
 namespace Private {
   type ProviderOptions = NonNullable<ModelMessage['providerOptions']>;
+
+  /**
+   * Map common request failures to short, actionable guidance shown to the
+   * user. Returns an empty string when there is nothing useful to add.
+   */
+  export const getErrorGuidance = (error: unknown): string => {
+    if (APICallError.isInstance(error)) {
+      const status = error.statusCode;
+      if (status === 401 || status === 403) {
+        return '\n\nThis looks like an authentication problem. Check that the API key for the selected provider is set and valid in the AI settings.';
+      }
+      if (status === 429) {
+        return '\n\nThe provider is rate-limiting requests (HTTP 429). Wait a moment before retrying, or check your plan quota and usage limits.';
+      }
+      if (typeof status === 'number' && status >= 500) {
+        return `\n\nThe provider returned a server error (HTTP ${status}). This is usually temporary — try again shortly.`;
+      }
+      return '';
+    }
+
+    // Non-HTTP failures: most often a network/CORS issue in the browser.
+    const message = error instanceof Error ? error.message : '';
+    if (/fetch|network|cors|failed to fetch/i.test(message)) {
+      return '\n\nCould not reach the provider. Check your network connection, and that the provider base URL is correct and allows browser (CORS) requests.';
+    }
+    return '';
+  };
 
   /**
    * Merge provider options by provider key, preserving provider-specific fields.

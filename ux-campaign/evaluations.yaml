@@ -1,0 +1,66 @@
+# Phase 4 — Evaluations against Nielsen / Cognitive Walkthrough / WCAG / JTBD
+# Scores: 0 = no issue … 4 = usability catastrophe
+
+evaluations:
+  - evaluation:
+      session_id: "maya_understand-cell"
+      overall_score: 72
+      heuristic_scores:
+        visibility_of_system_status: { score: 2, evidence: "13s latency; tool blocks signal activity but a novice can't tell if it's progress or an error." }
+        match_system_real_world: { score: 3, evidence: "Tool-call headers show raw ids ('execute_command : jupyterlab-ai-commands:get-cell-info') — system language, not user language." }
+        user_control_freedom: { score: 1, evidence: "Could clear/restart chat; no trap." }
+        consistency_standards: { score: 2, evidence: "Empty panel + '+ new chat' diverges from the ubiquitous single-box chat pattern users expect." }
+        error_prevention: { score: 1, evidence: "No destructive actions in this flow." }
+        recognition_not_recall: { score: 2, evidence: "No visible affordance telling the user to create a chat before typing." }
+        flexibility_efficiency: { score: 1, evidence: "Enter-to-send works." }
+        aesthetic_minimalist: { score: 2, evidence: "Tool blocks add visual noise a novice doesn't need." }
+        error_recovery: { score: 1, evidence: "N/A this flow." }
+        help_documentation: { score: 2, evidence: "No inline hint on what tool blocks mean or how to start." }
+      jtbd_alignment: { supported: true, gap_description: "Answer quality was high; friction was all in entry (kernel modal + empty panel).", minimum_path_length: 2, actual_path_length: 4, efficiency_ratio: 0.5 }
+
+  - evaluation:
+      session_id: "raj_run-and-summarize"
+      overall_score: 55
+      heuristic_scores:
+        visibility_of_system_status: { score: 3, evidence: "10.9s with no streaming/typing indicator; low-patience user assumes it's hung." }
+        match_system_real_world: { score: 1, evidence: "Prose summary was domain-appropriate." }
+        user_control_freedom: { score: 2, evidence: "User cannot get autonomous execution even when explicitly requested." }
+        consistency_standards: { score: 2, evidence: "Same empty-panel entry friction." }
+        error_prevention: { score: 1, evidence: "N/A." }
+        recognition_not_recall: { score: 1, evidence: "Fine for an expert." }
+        flexibility_efficiency: { score: 3, evidence: "No power-user path to 'just run it'; agent declines and hands work back to the user." }
+        aesthetic_minimalist: { score: 1, evidence: "Fine." }
+        error_recovery: { score: 1, evidence: "N/A." }
+        help_documentation: { score: 1, evidence: "Suggested the Run > Run All Cells menu path." }
+      jtbd_alignment: { supported: false, gap_description: "Pedagogical guardrail refuses autonomous execution; diverges from the Copilot/Cursor 'agent does it' mental model.", minimum_path_length: 2, actual_path_length: 4, efficiency_ratio: 0.5 }
+
+  - evaluation:
+      session_id: "lena_keyboard-approve"
+      overall_score: 84
+      heuristic_scores:
+        visibility_of_system_status: { score: 2, evidence: "7.3s; tool blocks provide progress signal." }
+        match_system_real_world: { score: 2, evidence: "Tool-call ids still technical, but Lena is technical." }
+        user_control_freedom: { score: 1, evidence: "Approve/Reject gives explicit control before actions." }
+        consistency_standards: { score: 1, evidence: "Standard button semantics; Enter-to-send is conventional." }
+        error_prevention: { score: 1, evidence: "Approval gate prevents unintended cell execution." }
+        recognition_not_recall: { score: 1, evidence: "Approve/Reject labels are explicit." }
+        flexibility_efficiency: { score: 1, evidence: "Enter sends; keyboard fully operates the core path." }
+        aesthetic_minimalist: { score: 1, evidence: "Fine." }
+        error_recovery: { score: 1, evidence: "run-cell's FileNotFoundError reported clearly with next steps." }
+        help_documentation: { score: 1, evidence: "Error explanation was actionable." }
+      accessibility_findings:
+        - { id: "A001", wcag_criterion: "2.1.1 Keyboard", level: "A", severity: "none", description: "Message box sends on Enter; Approve button focusable (tabIndex 0) + Enter-activatable.", evidence: "enterSends=true; approveFocusable=true; approveKeyboardActivated=true", recommendation: "PASS — keep." }
+        - { id: "A002", wcag_criterion: "4.1.2 Name, Role, Value", level: "A", severity: "minor", description: "Approve <button> has no explicit aria-label/role; name comes from visible text.", evidence: "approveButton={tag:BUTTON, role:null, ariaLabel:null}", recommendation: "Acceptable; add aria-label for robustness." }
+        - { id: "A003", wcag_criterion: "2.1.1 / 2.4.3", level: "A", severity: "unverified", description: "Keyboard reachability of the 'Select Kernel' modal and '+ Create a new chat' control not audited (harness auto-handled them).", evidence: "navigator force-opened panel + auto-accepted dialog", recommendation: "Run a dedicated keyboard-only audit of the entry steps." }
+      jtbd_alignment: { supported: true, gap_description: "Core keyboard path works end-to-end.", minimum_path_length: 4, actual_path_length: 5, efficiency_ratio: 0.8 }
+
+# Cross-persona findings (deduplicated, ranked by Priority = Severity × Frequency × Impact)
+findings:
+  - { id: "F001", title: "Chat panel opens with no message box — user must discover '+ Create a new chat' first", severity: major, severity_w: 3, frequency: 1.0, impact: delay, impact_w: 2, priority: 6.0, affected: [Maya, Dr. Raj, Lena], recommendation: "On opening the panel with no active chat, auto-create an empty chat (or render the input immediately) so the first thing users see is a ready text box." }
+  - { id: "F002", title: "Tool-call headers surface raw command ids (system language)", severity: minor, severity_w: 2, frequency: 0.67, impact: confusion, impact_w: 1, priority: 1.3, affected: [Maya], note: "Improved by the new arg summaries, but a novice still reads 'execute_command : jupyterlab-ai-commands:get-cell-info' as scary code.", recommendation: "Map known command ids to friendly verbs for display (e.g. 'Reading cell…', 'Running cell…'); keep raw id in the expandable detail." }
+  - { id: "F003", title: "'Select Kernel' modal greets every user before any interaction", severity: minor, severity_w: 2, frequency: 1.0, impact: confusion, impact_w: 1, priority: 2.0, affected: [Maya, Dr. Raj, Lena], note: "JupyterLite/Notebook behavior, but part of the experienced UX.", recommendation: "Pre-select the default Pyodide kernel in the playground build so no modal appears (host-level)." }
+  - { id: "F004", title: "No dedicated streaming/typing indicator during model latency", severity: minor, severity_w: 2, frequency: 0.33, impact: delay, impact_w: 2, priority: 1.3, affected: [Dr. Raj], note: "Tool blocks partly cover this, but a turn with no tool calls (Raj) shows nothing for ~11s.", recommendation: "Show a 'thinking…' placeholder/typing indicator on the pending assistant message before the first token." }
+  - { id: "F005", title: "Agent refuses autonomous execution even when explicitly requested (JTBD divergence for power users)", severity: major, severity_w: 3, frequency: 0.33, impact: abandonment, impact_w: 4, priority: 4.0, affected: [Dr. Raj], note: "This is the tutor system-prompt's pedagogical stance, not a harness bug. Flagged as positioning, not a defect.", recommendation: "If power-user automation is a target JTBD, offer a non-tutor mode; otherwise document the pedagogical stance so evaluators aren't surprised." }
+  - { id: "P001", title: "POSITIVE — keyboard operability of core send + approve path", affected: [Lena], note: "Enter sends; Approve is a focusable, Enter-activatable real button. WCAG 2.1.1 pass on the core path." }
+  - { id: "P002", title: "POSITIVE — improved tool-call summaries show salient args", affected: [Lena, Dr. Raj], note: "'run-cell — 79018b64…' / 'get-cell-info — …' let technical users see WHAT the agent is acting on." }
+  - { id: "P003", title: "POSITIVE — graceful, actionable tool-error reporting", affected: [Maya, Lena], note: "run-cell FileNotFoundError surfaced with a plain-language explanation + next steps." }

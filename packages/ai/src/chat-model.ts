@@ -932,7 +932,13 @@ export class AIChatModel extends AbstractChatModel implements IAIChatModel {
       switch (toolName) {
         case 'execute_command':
           if (parsedInput.commandId) {
-            return parsedInput.commandId;
+            // Keep the full command id (UI/tests rely on it) and append a
+            // salient argument so the block reads, e.g.
+            // "notebook:create-new" or "...:set-cell-content — print(df)".
+            const detail = this._describeCommandArgs(parsedInput.args);
+            return detail
+              ? `${parsedInput.commandId} — ${detail}`
+              : `${parsedInput.commandId}`;
           }
           break;
         case 'discover_commands':
@@ -971,6 +977,41 @@ export class AIChatModel extends AbstractChatModel implements IAIChatModel {
       }
     } catch {
       // If parsing fails, return empty string
+    }
+    return '';
+  }
+
+  /**
+   * Pick the most salient string argument from a command's args to show in the
+   * tool-call header (a path, name, cell id, code snippet, etc.), collapsed to
+   * a single trimmed line and truncated for display.
+   */
+  private _describeCommandArgs(args: unknown): string {
+    if (!args || typeof args !== 'object') {
+      return '';
+    }
+    const record = args as Record<string, unknown>;
+    const priorityKeys = [
+      'path',
+      'fileName',
+      'filename',
+      'filePath',
+      'name',
+      'cellId',
+      'id',
+      'code',
+      'source',
+      'content',
+      'text',
+      'query',
+      'url'
+    ];
+    for (const key of priorityKeys) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim()) {
+        const oneLine = value.replace(/\s+/g, ' ').trim();
+        return oneLine.length > 60 ? `${oneLine.slice(0, 57)}…` : oneLine;
+      }
     }
     return '';
   }
