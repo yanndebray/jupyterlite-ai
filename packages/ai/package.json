@@ -31,8 +31,8 @@
     "build": "echo 'Building @jupyterlite/ai' && jlpm build:lib && jlpm build:labextension:dev",
     "build:dev": "echo 'Building @jupyterlite/ai' && jlpm build:lib && jlpm build:labextension:dev",
     "build:prod": "echo 'Building @jupyterlite/ai' && jlpm clean && jlpm build:lib:prod && jlpm build:labextension",
-    "build:labextension": "jupyter labextension build .",
-    "build:labextension:dev": "jupyter labextension build --development True .",
+    "build:labextension": "jupyter-builder build .",
+    "build:labextension:dev": "jupyter-builder build --development True .",
     "build:lib": "tsc --sourceMap",
     "build:lib:prod": "tsc",
     "clean": "jlpm clean:lib",
@@ -40,43 +40,36 @@
     "install:extension": "jlpm build",
     "watch": "run-p watch:src watch:labextension",
     "watch:src": "tsc -w --sourceMap",
-    "watch:labextension": "jupyter labextension watch ."
+    "watch:labextension": "jupyter-builder watch ."
   },
   "dependencies": {
     "@jupyter/chat": "^0.21.1",
-    "@jupyter/ydoc": "^3.1.0",
     "@jupyterlab/application": "^4.5.8",
     "@jupyterlab/apputils": "^4.6.8",
-    "@jupyterlab/completer": "^4.5.8",
     "@jupyterlab/coreutils": "^6.5.8",
     "@jupyterlab/docmanager": "^4.5.8",
-    "@jupyterlab/docregistry": "^4.5.8",
     "@jupyterlab/filebrowser": "^4.5.8",
-    "@jupyterlab/nbformat": "^4.5.8",
     "@jupyterlab/notebook": "^4.5.8",
     "@jupyterlab/rendermime": "^4.5.8",
     "@jupyterlab/services": "^7.5.8",
     "@jupyterlab/settingregistry": "^4.5.8",
-    "@jupyterlab/statusbar": "^4.5.8",
     "@jupyterlab/translation": "^4.5.8",
     "@jupyterlab/ui-components": "^4.5.8",
     "@jupyternaut/agent": "^0.19.0",
+    "@jupyternaut/persona": "^0.19.0",
     "@lumino/commands": "^2.3.2",
     "@lumino/coreutils": "^2.2.1",
     "@lumino/disposable": "^2.1.4",
     "@lumino/polling": "^2.1.4",
     "@lumino/signaling": "^2.1.4",
-    "@lumino/widgets": "^2.7.1",
     "@mui/icons-material": "^7",
     "@mui/material": "^7",
     "ai": "^6.0.116",
     "jupyter-chat-components": "^0.6.0",
-    "jupyter-secrets-manager": "^0.5.0",
-    "react": "^18.3.1",
-    "yaml": "^2.8.1"
+    "react": "^18.3.1"
   },
   "devDependencies": {
-    "@jupyterlab/builder": "^4.0.0",
+    "@jupyter/builder": "^1.0.2",
     "@jupyterlab/testutils": "^4.0.0",
     "@types/json-schema": "^7.0.11",
     "@types/node": "^24.3.0",
@@ -98,11 +91,23 @@
   },
   "jupyterlab": {
     "extension": true,
-    "outputDir": "../../jupyterlite_ai/labextension",
+    "outputDir": "../../python/jupyterlite-ai/jupyterlite_ai/labextension",
     "schemaDir": "schema",
     "sharedPackages": {
+      "@emotion/react": {
+        "bundled": true,
+        "singleton": true
+      },
       "@jupyter/chat": {
         "bundled": true,
+        "singleton": true
+      },
+      "@jupyternaut/agent": {
+        "bundled": false,
+        "singleton": true
+      },
+      "@jupyternaut/persona": {
+        "bundled": false,
         "singleton": true
       },
       "jupyter-chat-components": {

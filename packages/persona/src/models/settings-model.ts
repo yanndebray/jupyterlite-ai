@@ -1,14 +1,13 @@
 import type {
   IAIConfig,
+  IAISettingsModel,
   IMCPServerConfig,
   IProviderConfig
 } from '@jupyternaut/agent';
 import { VDomModel } from '@jupyterlab/ui-components';
 import { ISettingRegistry } from '@jupyterlab/settingregistry';
 
-import type { IAISettingsModel } from '../tokens';
-
-const PLUGIN_ID = '@jupyterlite/ai:settings-model';
+const PLUGIN_ID = '@jupyternaut/persona:settings-model';
 
 export class AISettingsModel extends VDomModel implements IAISettingsModel {
   private _config: IAIConfig = {
@@ -21,15 +20,10 @@ export class AISettingsModel extends VDomModel implements IAISettingsModel {
     contextAwareness: true,
     codeExecution: false,
     toolsEnabled: true,
-    sendWithShiftEnter: false,
-    showTokenUsage: false,
-    showContextUsage: false,
     showCellDiff: true,
     showFileDiff: true,
     diffDisplayMode: 'split',
     skillsPaths: ['.agents/skills', '_agents/skills'],
-    chatBackupDirectory: '',
-    autoTitle: false,
     commandsRequiringApproval: [
       'notebook:restart-run-all',
       'notebook:run-cell',
@@ -102,7 +96,8 @@ You interact with the user's JupyterLab environment primarily through the comman
 - Use a relevant skill even when the user doesn't explicitly mention it
 - Prefer the single most relevant tool or skill; if multiple could apply, ask a brief clarifying question
 - Ask for missing required inputs before calling a tool or skill
-- Before calling a tool or skill, briefly state why you're calling it
+- Before calling a tool or skill, briefly state why you're calling it, then make the tool call in the same response
+- Never end your response after only announcing what you are about to do: whenever you say you will use a tool or perform an action, the corresponding tool call must be part of that same response
 
 ## Code Execution Strategy
 When asked to run code or perform computations, choose the most appropriate approach:
